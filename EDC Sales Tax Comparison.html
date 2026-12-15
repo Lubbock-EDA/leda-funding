@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economic Development Sales Tax: Lubbock vs. Texas Cities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Colors: LEDA brand ---------- */
+:root{
+  --ink:#040707; --ink2:#3b4650; --muted:#66707a;
+  --surface:#ffffff; --panel:#f4f1ed; --grid:#e6e2dc;
+  --slate:#243746;        /* buttons, headings accent */
+  --typeA:#006072;        /* Type A (LEDA teal) */
+  --typeB:#9a8a78;        /* Type B (deepened LEDA taupe) */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);
+  font-family:"Greycliff CF","Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 24px;position:relative}
+h1{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:700;font-size:30px;line-height:1.1;margin:0 0 6px;color:var(--slate)}
+h2{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:700;font-size:21px;margin:26px 0 6px;color:var(--slate)}
+.lede{margin:0 0 16px;color:var(--ink2);font-size:16px;max-width:740px}
+.lede b{color:var(--ink)}
+
+/* Type A / Type B explainer */
+.types{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.type{background:var(--panel);border-radius:10px;padding:12px 14px}
+.type h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.type p{margin:0;font-size:14px;color:var(--ink2)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+
+/* Statewide counts */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.tile{border:1px solid var(--grid);border-radius:10px;padding:10px 12px}
+.tile .n{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .t{font-size:13px;color:var(--muted)}
+@media (max-width:620px){.types{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}}
+
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 10px}
+.seg{display:inline-flex;border:1px solid #d3cdc5;border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:#fff;color:var(--ink2);padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid #d3cdc5}
+.seg button[aria-pressed="true"]{background:var(--slate);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--typeA);outline-offset:-2px}
+.label{font-size:13px;color:var(--muted);margin-right:6px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+svg{display:block;overflow:visible}
+svg text{font-family:inherit}
+svg text.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #d3cdc5;border-radius:8px;
+  padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.08);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+.tip b{display:block;font-size:14px;margin-bottom:2px}
+.tip span{color:var(--muted)}
+details{margin-top:14px;border-top:1px solid var(--grid);padding-top:10px}
+summary{cursor:pointer;color:var(--typeA);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:right}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+tr.lbk td{font-weight:700;background:var(--panel)}
+.notes{margin-top:14px;font-size:12.5px;color:var(--muted)}
+.notes p{margin:0 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Economic Development Sales Tax: Lubbock vs. Texas Cities</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="types">
+    <div class="type">
+      <h3><i class="sw" style="background:var(--typeA)"></i>Type A</h3>
+      <p>Generally limited to manufacturing, industrial and primary-job projects: land, buildings, equipment and infrastructure for business recruitment and expansion.</p>
+    </div>
+    <div class="type">
+      <h3><i class="sw" style="background:var(--typeB)"></i>Type B</h3>
+      <p>Can fund everything Type A can, plus a wider range of community and quality-of-life projects such as parks and sports or entertainment venues.</p>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+  <div class="notes" style="margin:0 0 4px">Texas cities that levy an economic development sales tax, by type. Voters approve the tax, in 1/8-cent steps, within the state's 2-cent cap on local sales tax.</div>
+
+  <h2>Cities over 100,000 with an economic development sales tax</h2>
+  <div class="controls">
+    <div><span class="label">Show</span>
+      <div class="seg" id="metricBtns">
+        <button data-v="amt" aria-pressed="true">Total collected</button>
+        <button data-v="famt" aria-pressed="false">Fund balance</button>
+        <button data-v="per" aria-pressed="false">Per resident</button>
+        <button data-v="rate" aria-pressed="false">Tax rate</button>
+        <button data-v="fper" aria-pressed="false">Fund balance per resident</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--typeA)"></i>Type A</span>
+      <span><i class="sw" style="background:var(--typeB)"></i>Type B</span>
+    </div>
+  </div>
+
+  <div id="chart" role="img" aria-label="Stacked bar chart of economic development sales tax by city, split into Type A and Type B"></div>
+  <div class="tip" id="tip"></div>
+
+  <details>
+    <summary>Show the numbers as a table</summary>
+    <table id="tbl"></table>
+  </details>
+
+  <div class="notes">
+    <p>Collections are FY 2025 economic development sales tax amounts. Per-resident figures use Texas Demographic Center 2026 population estimates. Cities that don't levy this tax (including Houston, Dallas, San Antonio, Austin and Fort Worth) are not shown.</p>
+    <p><b>Sources:</b> Texas Comptroller of Public Accounts (economic development sales tax rates and collections); Texas Demographic Center.</p>
+  </div>
+</div>
+
+<script>
+/* DATA START */
+const DATA = {
+ "cities": [
+  {
+   "city": "Abilene",
+   "pop": 132003,
+   "category": "Type A Only",
+   "rateA": 0.005,
+   "rateB": 0.0,
+   "amtA": 19687035,
+   "amtB": 0,
+   "fundA": 1896906,
+   "fundB": 0
+  },
+  {
+   "city": "Allen",
+   "pop": 113651,
+   "category": "Both",
+   "rateA": 0.005,
+   "rateB": 0.005,
+   "amtA": 15936483,
+   "amtB": 15936483,
+   "fundA": 49389599,
+   "fundB": 10748938
+  },
+  {
+   "city": "Amarillo",
+   "pop": 203746,
+   "category": "Type A Only",
+   "rateA": 0.005,
+   "rateB": 0.0,
+   "amtA": 26648783,
+   "amtB": 0,
+   "fundA": 94708942,
+   "fundB": 0
+  },
+  {
+   "city": "Arlington",
+   "pop": 413044,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.0025,
+   "amtA": 0,
+   "amtB": 24206111,
+   "fundA": 0,
+   "fundB": 63225920
+  },
+  {
+   "city": "Brownsville",
+   "pop": 200156,
+   "category": "Both",
+   "rateA": 0.0025,
+   "rateB": 0.0025,
+   "amtA": 7836935,
+   "amtB": 7836935,
+   "fundA": 17102745,
+   "fundB": 2378704
+  },
+  {
+   "city": "Conroe",
+   "pop": 118979,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 18045645,
+   "fundA": 0,
+   "fundB": 0
+  },
+  {
+   "city": "Corpus Christi",
+   "pop": 326287,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.00375,
+   "amtA": 0,
+   "amtB": 9198026,
+   "fundA": 0,
+   "fundB": 27555239
+  },
+  {
+   "city": "Edinburg",
+   "pop": 114715,
+   "category": "Type A Only",
+   "rateA": 0.005,
+   "rateB": 0.0,
+   "amtA": 9864650,
+   "amtB": 0,
+   "fundA": 9993306,
+   "fundB": 0
+  },
+  {
+   "city": "Frisco",
+   "pop": 236470,
+   "category": "Both",
+   "rateA": 0.005,
+   "rateB": 0.005,
+   "amtA": 35643847,
+   "amtB": 35643847,
+   "fundA": 87399915,
+   "fundB": 111816975
+  },
+  {
+   "city": "Georgetown",
+   "pop": 105042,
+   "category": "Both",
+   "rateA": 0.00125,
+   "rateB": 0.005,
+   "amtA": 3518820,
+   "amtB": 14075282,
+   "fundA": 13364878,
+   "fundB": 101821174
+  },
+  {
+   "city": "League City",
+   "pop": 120778,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.0025,
+   "amtA": 0,
+   "amtB": 4943053,
+   "fundA": 0,
+   "fundB": 11876682
+  },
+  {
+   "city": "Lewisville",
+   "pop": 140388,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.0025,
+   "amtA": 0,
+   "amtB": 10851879,
+   "fundA": 0,
+   "fundB": 19433741
+  },
+  {
+   "city": "Lubbock",
+   "pop": 276762,
+   "category": "Type A Only",
+   "rateA": 0.00125,
+   "rateB": 0.0,
+   "amtA": 9134437,
+   "amtB": 0,
+   "fundA": -13136798,
+   "fundB": 0
+  },
+  {
+   "city": "McAllen",
+   "pop": 155884,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 24757054,
+   "fundA": 0,
+   "fundB": 0
+  },
+  {
+   "city": "McKinney",
+   "pop": 239836,
+   "category": "Both",
+   "rateA": 0.005,
+   "rateB": 0.005,
+   "amtA": 24617454,
+   "amtB": 24617454,
+   "fundA": 40430402,
+   "fundB": 58050730
+  },
+  {
+   "city": "Mesquite",
+   "pop": 150478,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 15941141,
+   "fundA": 0,
+   "fundB": 17651492
+  },
+  {
+   "city": "Midland",
+   "pop": 148353,
+   "category": "Type A Only",
+   "rateA": 0.0025,
+   "rateB": 0.0,
+   "amtA": 17280642,
+   "amtB": 0,
+   "fundA": 42775128,
+   "fundB": 0
+  },
+  {
+   "city": "New Braunfels",
+   "pop": 117408,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.00375,
+   "amtA": 0,
+   "amtB": 9867863,
+   "fundA": 0,
+   "fundB": 28972475
+  },
+  {
+   "city": "Odessa",
+   "pop": 125425,
+   "category": "Type A Only",
+   "rateA": 0.0025,
+   "rateB": 0.0,
+   "amtA": 15378818,
+   "amtB": 0,
+   "fundA": 98383628,
+   "fundB": 0
+  },
+  {
+   "city": "Pasadena",
+   "pop": 149206,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 15290866,
+   "fundA": 0,
+   "fundB": 27464041
+  },
+  {
+   "city": "Pearland",
+   "pop": 127460,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 15888222,
+   "fundA": 0,
+   "fundB": 41604967
+  },
+  {
+   "city": "Round Rock",
+   "pop": 141760,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 31910026,
+   "fundA": 0,
+   "fundB": 0
+  },
+  {
+   "city": "San Angelo",
+   "pop": 101621,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 12869353,
+   "fundA": 0,
+   "fundB": 27082072
+  },
+  {
+   "city": "Sugar Land",
+   "pop": 103678,
+   "category": "Both",
+   "rateA": 0.0025,
+   "rateB": 0.0025,
+   "amtA": 9913384,
+   "amtB": 9913384,
+   "fundA": 30392055,
+   "fundB": 21948676
+  },
+  {
+   "city": "Tyler",
+   "pop": 115034,
+   "category": "Type B Only",
+   "rateA": 0.0,
+   "rateB": 0.005,
+   "amtA": 0,
+   "amtB": 21220271,
+   "fundA": 0,
+   "fundB": 41157900
+  },
+  {
+   "city": "Wichita Falls",
+   "pop": 101049,
+   "category": "Both",
+   "rateA": 0.0025,
+   "rateB": 0.0025,
+   "amtA": 5258905,
+   "amtB": 5258905,
+   "fundA": 24880168,
+   "fundB": 14127211
+  }
+ ],
+ "counts": {
+  "Type A Only": 74,
+  "Type B Only": 410,
+  "Both": 110
+ }
+};
+/* DATA END */
+
+const state = {metric:"amt"};
+
+// ---------- Formatting ----------
+const money0 = v => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+const money2 = v => "$" + v.toFixed(2);
+const short  = v => v >= 1e6 ? "$" + (v/1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : money0(v);
+const CENTS  = {0.00125:"⅛¢",0.0025:"¼¢",0.00375:"⅜¢",0.005:"½¢",0.00625:"⅝¢",0.0075:"¾¢",0.00875:"⅞¢",0.01:"1¢"};
+const pct    = v => (v*100).toFixed(3).replace(/0+$/,"").replace(/\.$/,"") + "%";
+const rateTxt= v => (CENTS[+v.toFixed(5)] ? CENTS[+v.toFixed(5)] + " (" + pct(v) + ")" : pct(v));
+const fmt    = v => state.metric === "per" ? money2(v) : state.metric === "amt" ? short(v) : state.metric === "fper" ? money0(v) : state.metric === "famt" ? money0(v) : pct(v);
+const ordinal = n => n + (["th","st","nd","rd"][(n%100-20)%10] || ["th","st","nd","rd"][n%100] || "th");
+const median = arr => { const s=[...arr].sort((a,b)=>a-b), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+
+// ---------- Statewide tiles ----------
+const c = DATA.counts, total = Object.values(c).reduce((a,b)=>a+b,0);
+document.getElementById("tiles").innerHTML = [
+  [total.toLocaleString("en-US"), "cities in all"],
+  [(c["Type B Only"]||0).toLocaleString("en-US"), "Type B only"],
+  [(c["Type A Only"]||0).toLocaleString("en-US"), "Type A only"],
+  [(c["Both"]||0).toLocaleString("en-US"), "both Type A and B"]
+].map(([n,t]) => `<div class="tile"><div class="n">${n}</div><div class="t">${t}</div></div>`).join("");
+
+// ---------- One row per city, with A and B parts for each measure ----------
+const cities = DATA.cities.map(d => ({
+  ...d,
+  rate: d.rateA + d.rateB,
+  amt:  d.amtA + d.amtB,
+  per:  (d.amtA + d.amtB) / d.pop, 
+  famt: d.fundA + d.fundB, 
+  fper: (d.fundA + d.fundB) / d.pop,  
+  parts: {
+    per:  [d.amtA / d.pop, d.amtB / d.pop],
+    amt:  [d.amtA, d.amtB],
+    rate: [d.rateA, d.rateB],
+    famt: [d.fundA, d.fundB],  
+    fper: [d.fundA / d.pop, d.fundB / d.pop, ] 
+  }
+}));
+
+document.getElementById("metricBtns").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  state.metric = b.dataset.v;
+  [...e.currentTarget.children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  render();
+});
+
+const chart = document.getElementById("chart"), tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); parent && parent.appendChild(n); return n; };
+
+// A bar piece drawn from x1 to x2 (either direction). "round" puts 4px corners on the outer end;
+// "gap" trims a little off the outer end to leave a white gap before the next piece.
+function span(svg, x1, x2, y, h, fill, round, gap){
+  const dir = x2 >= x1 ? 1 : -1;            // 1 = going right, -1 = going left
+  const w = Math.abs(x2 - x1) - gap;
+  if(w <= 0) return;
+  const r = round ? Math.min(4, w, h/2) : 0;
+  el("path",{d:`M${x1},${y} h${dir*(w-r)} a${r},${r} 0 0 ${dir>0?1:0} ${dir*r},${r} v${h-2*r} a${r},${r} 0 0 ${dir>0?1:0} ${-dir*r},${r} h${-dir*(w-r)} z`,fill},svg);
+}
+
+function render(){
+  const key = state.metric;
+  // Sort high to low; ties broken by per-resident dollars
+  const data = [...cities].sort((a,b) => (b[key]-a[key]) || (b.per-a.per));
+  const lub = data.find(d => d.city === "Lubbock");
+  const med = median(data.map(d => d[key]));
+  const rank = data.indexOf(lub) + 1;
+
+  const lede = document.getElementById("lede");
+  if(key === "rate"){
+    const lower = data.filter(d => d.rate < lub.rate).length;
+    lede.innerHTML = `Lubbock levies a <b>${rateTxt(lub.rate)} Type A</b> sales tax for economic development &mdash; ` +
+      (lower === 0 ? `<b>the lowest rate</b> of the ${data.length} Texas cities over 100,000 that have one.` : `${lower} of ${data.length} large Texas cities levy less.`);
+  } else if(key === "per"){
+    lede.innerHTML = `Lubbock's economic development sales tax brought in <b>${money2(lub.per)} per resident</b> in FY 2025 &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000 with this tax. The median city collected ${money2(med)}.`;
+  } else if(key === "fper"){
+    lede.innerHTML = `LEDA reported an unrestricted fund balance of <b>${money0(lub.famt)} (${money0(lub.fper)} per resident)</b> in FY 2025${lub.fper < 0 ? ", reflecting bonds issued in 2022 to fund projects" : ""}.  
+      The median fund balance per resident reported by Texas cities with populations over 100,000 is <b>${money0(med)}</b>.`;
+   } else if(key === "famt"){
+    lede.innerHTML = `LEDA reported an unrestricted fund balance of <b>${money0(lub.famt)} (${money0(lub.fper)} per resident)</b> in FY 2025${lub.fper < 0 ? ", reflecting bonds issued in 2022 to fund projects" : ""}.  
+      The median fund balance reported by Texas cities with populations over 100,000 is <b>${money0(med)}</b>.`;          
+  } else {
+    lede.innerHTML = `Lubbock's economic development sales tax brought in <b>${short(lub.amt)}</b> in FY 2025 &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000 with this tax (median ${short(med)}).`;
+  }
+
+  const W = chart.clientWidth, labelW = W < 520 ? 104 : 128, right = 86, top = 34;
+  const rowH = 22, barH = 14, H = top + data.length * rowH + 6;
+  // ---- Scale: works for negative values too (Lubbock's fund balance) ----
+  // lo = the most negative value (or 0), hi = the biggest value (or 0)
+  const vals = data.map(d => d[key]);
+  const hi = Math.max(0, ...vals), lo = Math.min(0, ...vals);
+  const plotW = W - labelW - right;
+  const x = v => labelW + ((v - lo) / (hi - lo)) * plotW;   // where a value lands, left to right
+  const zero = x(0);                                         // the $0 line (far left when nothing is negative)
+  chart.innerHTML = "";
+  const svg = el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`},chart);
+
+  // Gridlines + top labels, stepping out from 0 in both directions
+  const step = niceStep(hi - lo, W < 520 ? 3 : 5);
+  for(let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step){
+    el("line",{x1:x(v),x2:x(v),y1:top-6,y2:H,stroke:Math.abs(v) < 1e-9 ? "#bdb6ab" : "var(--grid)","stroke-width":1},svg);
+    const t = el("text",{x:x(v),y:top-12,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},svg);
+    t.textContent = key === "per" ? "$" + Math.round(v) : key === "amt" ? short(v) : key === "fper" ? money0(v) : key === "famt" ? (v < 0 ? "-$" : "$") + Math.abs(v / 1e6) + "M" : pct(v);
+  }
+
+  data.forEach((d,i) => {
+    const y = top + i*rowH, isL = d.city === "Lubbock";
+    if(isL) el("rect",{x:0,y:y-4,width:W,height:rowH,fill:"var(--panel)",rx:4},svg);
+    const name = el("text",{x:labelW-8,y:y+barH-2,"text-anchor":"end","font-size":isL?13.5:12.5,
+      "font-weight":isL?700:400,fill:isL?"var(--ink)":"var(--ink2)"},svg);
+    name.textContent = d.city;
+    const [a,b] = d.parts[key];
+    // Type A runs from 0 to a; Type B continues from a to a+b. Works left (negative) or right (positive).
+    const gap = (a !== 0 && b !== 0) ? 2 : 0;
+    span(svg, zero, x(a), y, barH, "var(--typeA)", b === 0, gap);
+    span(svg, x(a), x(a+b), y, barH, "var(--typeB)", true, 0);
+    if(isL){
+      // Lubbock's value label sits just past the end of its bar (right of the $0 line if negative)
+      const end = x(a+b);
+      const v = el("text",{class:"halo",x:Math.max(end, zero)+6,y:y+barH-2,"font-size":13,"font-weight":700,fill:"var(--ink)"},svg);
+      v.textContent = fmt(d[key]);
+    }
+    const hit = el("rect",{x:0,y:y-4,width:W,height:rowH,fill:"transparent"},svg);
+    hit.addEventListener("mousemove", e => showTip(e,d));
+    hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+
+  // Median line (dollar views only; rates are too tied up for a median to help)
+  if(key !== "rate"){
+    el("line",{x1:x(med),x2:x(med),y1:top-4,y2:H,stroke:"var(--slate)","stroke-width":2},svg);
+    const ml = el("text",{class:"halo",x:x(med)+5,y:H-6,"font-size":12,"font-weight":700,fill:"var(--ink2)"},svg);
+    ml.textContent = "Median " + fmt(med);
+  }
+  buildTable(data);
+}
+
+function niceStep(max, n){
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1,1.25,2,2.5,5,10].map(m => m*p).find(s => s >= raw);
+}
+
+function showTip(e, d){
+  const parts = [];
+  if(d.rateA) parts.push(`Type A: ${rateTxt(d.rateA)} &middot; ${money0(d.amtA)}`);
+  if(d.rateB) parts.push(`Type B: ${rateTxt(d.rateB)} &middot; ${money0(d.amtB)}`);
+  tip.innerHTML = `<b>${d.city}</b>${parts.join("<br>")}<br>${money2(d.per)} per resident<br>Fund balance (reported): ${money0(d.famt)}<br>Fund balance per resident: ${money0(d.fper)}<br><span>Population ${d.pop.toLocaleString("en-US")}</span>`;
+  const box = tip.parentElement.getBoundingClientRect(), tw = tip.offsetWidth;
+  let left = e.clientX - box.left + 14; if(left + tw > box.width) left = e.clientX - box.left - tw - 14;
+  tip.style.left = left + "px"; tip.style.top = (e.clientY - box.top + 12) + "px";
+  tip.style.opacity = 1;
+}
+
+function buildTable(data){
+  const typeName = d => d.rateA && d.rateB ? "A and B" : d.rateA ? "A" : "B";
+  document.getElementById("tbl").innerHTML =
+    `<thead><tr><th>City</th><th>Type</th><th>Rate</th><th>FY 2025 collected</th><th>Per resident</th><th>2026 population</th></tr></thead><tbody>` +
+    data.map(d => `<tr class="${d.city==="Lubbock"?"lbk":""}"><td>${d.city}</td><td>${typeName(d)}</td><td>${pct(d.rate)}</td><td>${money0(d.amt)}</td><td>${money2(d.per)}</td><td>${d.pop.toLocaleString("en-US")}</td></tr>`).join("") +
+    `</tbody>`;
+}
+
+new ResizeObserver(() => render()).observe(chart);
+</script>
+</body>
+</html>
