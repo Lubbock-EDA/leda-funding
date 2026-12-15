@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where Lubbock's Hotel Tax Goes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Colors: Visit Lubbock brand ---------- */
+:root{
+  --ink:#1e1e1e; --ink2:#4a4644; --muted:#6f6a66;
+  --surface:#ffffff; --panel:#faf5e9; --grid:#e9e5de;
+  --accent:#205d94;
+  /* One color per recipient group, always in this order */
+  --g0:#205d94;  /* Visit Lubbock */
+  --g1:#539ad9;  /* Lubbock Sports */
+  --g2:#aa7606;  /* Civic Center operations & marketing */
+  --g3:#ff8e81;  /* Civic Lubbock arts & culture grants */
+  --g4:#966f45;  /* Capital projects & debt */
+  --g5:#c9c2b8;  /* Visitor Support & other */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);
+  font-family:"Greycliff CF","Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 24px;position:relative}
+h1{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:700;font-size:30px;line-height:1.1;margin:0 0 6px}
+h2{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:700;font-size:21px;margin:28px 0 4px}
+.lede{margin:0 0 14px;color:var(--ink2);font-size:16px;max-width:740px}
+.lede b{color:var(--ink)}
+.sub{margin:0 0 10px;color:var(--muted);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+svg{display:block;overflow:visible}
+svg text{font-family:inherit}
+svg text.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #d6d0c7;border-radius:8px;
+  padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.08);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+.tip b{display:block;font-size:14px;margin-bottom:3px}
+.tip .row{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tip .row em{font-style:normal;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.tip .tot{border-top:1px solid var(--grid);margin-top:4px;padding-top:4px;font-weight:700}
+details{margin-top:12px;border-top:1px solid var(--grid);padding-top:10px}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+th,td{padding:5px 7px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:700}
+.notes{margin-top:16px;font-size:12.5px;color:var(--muted)}
+.notes p{margin:0 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Where Lubbock's Hotel Tax Goes</h1>
+  <p class="lede" id="lede"></p>
+
+  <h2>City hotel tax by recipient</h2>
+  <p class="sub">Budgeted allocations of the City of Lubbock's hotel occupancy tax, by fiscal year.</p>
+  <div class="legend" id="legend"></div>
+  <div id="cols" role="img" aria-label="Stacked column chart of hotel tax allocations by recipient and year"></div>
+
+  <h2>Share going to tourism marketing</h2>
+  <p class="sub">Visit Lubbock and Lubbock Sports combined, as a share of the city's hotel tax budget.</p>
+  <div id="line" role="img" aria-label="Line chart of the share of hotel tax going to Visit Lubbock and Lubbock Sports since 2001"></div>
+  <div class="tip" id="tip"></div>
+
+  <details>
+    <summary>Show the numbers as a table</summary>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </details>
+
+  <div class="notes">
+    <p>Capital projects &amp; debt includes Buddy &amp; Maria Elena Holly Plaza and North Overton TIF conference center debt service, plus transfers to capital projects (Civic Center, ball fields and turf replacement, HOT capital). Visitor Support is the city's name for compensation, 
+      benefits, and professional services within the hotel tax fund. "Other" is small miscellaneous items.</p>
+    <p> Visit Lubbock and Lubbock Sports are the city's "Convention & Tourism Bureau" and "Visiting Participatory & Spectator Sports Marketing" allocations.</p>  
+    <p>Shares for 2001/02&ndash;2016/17 come from the city's budgeted percentage allocations; 2003/04 is not available. From 2017/18 on, shares are calculated from budgeted dollars.</p>
+    <p><b>Source:</b> City of Lubbock adopted budgets and hotel occupancy tax allocation resolutions.</p>
+  </div>
+</div>
+
+<script>
+/* DATA START */
+const DATA = {
+ "years": [
+  "2017/18",
+  "2018/19",
+  "2019/20",
+  "2020/21",
+  "2021/22",
+  "2022/23",
+  "2023/24",
+  "2024/25",
+  "2025/26",
+  "2026/27"
+ ],
+ "groups": [
+  "Visit Lubbock",
+  "Lubbock Sports",
+  "Civic Center operations & marketing",
+  "Civic Lubbock arts & culture grants",
+  "Capital projects & debt",
+  "Visitor Support & other"
+ ],
+ "values": {
+  "Visit Lubbock": [
+   3141378,
+   3306730,
+   2546661,
+   3171936,
+   3895493,
+   4138309,
+   3697485,
+   3697485,
+   3697485,
+   3647301
+  ],
+  "Lubbock Sports": [
+   1024016,
+   1077917,
+   830152,
+   1033977,
+   1269840,
+   1348992,
+   1205294,
+   1205294,
+   1205294,
+   1192491
+  ],
+  "Civic Center operations & marketing": [
+   1972511,
+   1798380,
+   1322060,
+   2048431,
+   2561894,
+   2897752,
+   2609010,
+   2600487,
+   2748664,
+   2750730
+  ],
+  "Civic Lubbock arts & culture grants": [
+   437924,
+   432934,
+   0,
+   687370,
+   513922,
+   658140,
+   618178,
+   460341,
+   596691,
+   590000
+  ],
+  "Capital projects & debt": [
+   827171,
+   1114725,
+   1124454,
+   756195,
+   887459,
+   790295,
+   1331618,
+   1322516,
+   1563228,
+   2066598
+  ],
+  "Visitor Support & other": [
+   15075,
+   -5353,
+   99094,
+   -65759,
+   35942,
+   53125,
+   40105,
+   252992,
+   270517,
+   288059
+  ]
+ },
+ "budget": [
+  7418075,
+  7725333,
+  5922421,
+  7632150,
+  9164550,
+  9886613,
+  9501690,
+  9539115,
+  10081879,
+  10535179
+ ],
+ "share": [
+  {
+   "year": "2001/02",
+   "share": 0.5429
+  },
+  {
+   "year": "2002/03",
+   "share": 0.5429
+  },
+  {
+   "year": "2004/05",
+   "share": 0.5729
+  },
+  {
+   "year": "2005/06",
+   "share": 0.5993
+  },
+  {
+   "year": "2006/07",
+   "share": 0.5993
+  },
+  {
+   "year": "2007/08",
+   "share": 0.5993
+  },
+  {
+   "year": "2008/09",
+   "share": 0.5993
+  },
+  {
+   "year": "2009/10",
+   "share": 0.5176
+  },
+  {
+   "year": "2010/11",
+   "share": 0.5
+  },
+  {
+   "year": "2011/12",
+   "share": 0.5
+  },
+  {
+   "year": "2012/13",
+   "share": 0.5027
+  },
+  {
+   "year": "2013/14",
+   "share": 0.5074
+  },
+  {
+   "year": "2014/15",
+   "share": 0.5074
+  },
+  {
+   "year": "2015/16",
+   "share": 0.5721
+  },
+  {
+   "year": "2016/17",
+   "share": 0.5073
+  },
+  {
+   "year": "2017/18",
+   "share": 0.5615
+  },
+  {
+   "year": "2018/19",
+   "share": 0.5676
+  },
+  {
+   "year": "2019/20",
+   "share": 0.5702
+  },
+  {
+   "year": "2020/21",
+   "share": 0.5511
+  },
+  {
+   "year": "2021/22",
+   "share": 0.5636
+  },
+  {
+   "year": "2022/23",
+   "share": 0.555
+  },
+  {
+   "year": "2023/24",
+   "share": 0.516
+  },
+  {
+   "year": "2024/25",
+   "share": 0.514
+  },
+  {
+   "year": "2025/26",
+   "share": 0.4863
+  },
+  {
+   "year": "2026/27",
+   "share": 0.4594
+  }
+ ]
+};
+/* DATA END */
+
+// ---------- Settings ----------
+// The year city funding for Visit Lubbock & Lubbock Sports became a flat amount.
+// Set to "" to hide that marker on the line chart.
+const FLAT_YEAR = "2023/24";
+const COLORS = ["var(--g0)","var(--g1)","var(--g2)","var(--g3)","var(--g4)","var(--g5)"];
+
+// ---------- Formatting ----------
+const money0 = v => (v < 0 ? "-$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+const short  = v => "$" + (v/1e6).toFixed(1) + "M";
+const pct1   = v => (v*100).toFixed(1) + "%";
+
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); parent && parent.appendChild(n); return n; };
+const tip = document.getElementById("tip");
+function placeTip(e){
+  const box = tip.parentElement.getBoundingClientRect(), tw = tip.offsetWidth;
+  let left = e.clientX - box.left + 14; if(left + tw > box.width) left = e.clientX - box.left - tw - 14;
+  tip.style.left = left + "px"; tip.style.top = (e.clientY - box.top + 12) + "px"; tip.style.opacity = 1;
+}
+
+// ---------- Headline ----------
+const share = DATA.share, last = share[share.length-1];
+const before = share[share.findIndex(s => s.year === FLAT_YEAR) - 1];
+const lastBudget = DATA.budget[DATA.budget.length-1];
+document.getElementById("lede").innerHTML =
+  `Lubbock's hotel tax budget for ${DATA.years[DATA.years.length-1]} is <b>${short(lastBudget)}</b>. ` +
+  (before ? `The share going to tourism marketing (Visit Lubbock and Lubbock Sports) has gone from <b>${pct1(before.share)}</b> in ${before.year} to <b>${pct1(last.share)}</b> in ${last.year}.`
+          : `<b>${pct1(last.share)}</b> goes to tourism marketing through Visit Lubbock and Lubbock Sports.`);
+
+// ---------- Legend ----------
+document.getElementById("legend").innerHTML = DATA.groups
+  .map((g,i) => `<span><i class="sw" style="background:${COLORS[i]}"></i>${g}</span>`).join("");
+
+// ---------- Chart 1: stacked columns ----------
+function drawCols(){
+  const box = document.getElementById("cols");
+  const W = box.clientWidth, H = 320, left = 52, right = 8, top = 22, bottom = 30;
+  const n = DATA.years.length, slot = (W-left-right)/n, colW = Math.min(30, slot*0.62);
+  const max = Math.max(...DATA.budget) * 1.05;
+  const y = v => top + (1 - v/max) * (H-top-bottom);
+  box.innerHTML = "";
+  const svg = el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`},box);
+
+  for(let v = 0; v <= max; v += 2e6){
+    el("line",{x1:left,x2:W-right,y1:y(v),y2:y(v),stroke:"var(--grid)","stroke-width":1},svg);
+    const t = el("text",{x:left-8,y:y(v)+4,"text-anchor":"end","font-size":12,fill:"var(--muted)"},svg);
+    t.textContent = v === 0 ? "$0" : "$" + v/1e6 + "M";
+  }
+
+  DATA.years.forEach((yr,i) => {
+    const cx = left + slot*i + slot/2, x0 = cx - colW/2;
+    let acc = 0;
+    const segs = DATA.groups.map((g,gi) => ({g, gi, v: Math.max(0, DATA.values[g][i])})).filter(s => s.v > 0);
+    segs.forEach((s,k) => {
+      const y1 = y(acc), y2 = y(acc + s.v), isTop = k === segs.length-1;
+      const h = Math.max(0, y1 - y2 - (k > 0 ? 2 : 0));    // 2px white gap between segments
+      const r = isTop ? Math.min(4, h) : 0;
+      el("path",{d:`M${x0},${y1 - (k>0?2:0)} v-${h-r} a${r},${r} 0 0 1 ${r},-${r} h${colW-2*r} a${r},${r} 0 0 1 ${r},${r} v${h-r} z`,fill:COLORS[s.gi]},svg);
+      acc += s.v;
+    });
+    // Total on top of each column (first and last only when space is tight)
+    if(slot >= 52 || i === 0 || i === n-1){
+      const tl = el("text",{x:cx,y:y(DATA.budget[i])-7,"text-anchor":"middle","font-size":11.5,"font-weight":700,fill:"var(--ink2)"},svg);
+      tl.textContent = short(DATA.budget[i]);
+    }
+    const xl = el("text",{x:cx,y:H-10,"text-anchor":"middle","font-size":W<560?10.5:12,fill:"var(--muted)"},svg);
+    xl.textContent = W < 560 ? "'" + yr.slice(-2) : yr;
+
+    const hit = el("rect",{x:left+slot*i,y:top,width:slot,height:H-top-bottom,fill:"transparent"},svg);
+    hit.addEventListener("mousemove", e => {
+      tip.innerHTML = `<b>${yr}</b>` + DATA.groups.map((g,gi) =>
+        `<div class="row"><em><i class="sw" style="background:${COLORS[gi]}"></i>${g}</em>${money0(DATA.values[g][i])}</div>`).join("") +
+        `<div class="row tot"><em>Total hotel tax budget</em>${money0(DATA.budget[i])}</div>`;
+      placeTip(e);
+    });
+    hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+}
+
+// ---------- Chart 2: share line ----------
+function drawLine(){
+  const box = document.getElementById("line");
+  const W = box.clientWidth, H = 260, left = 44, right = 54, top = 24, bottom = 30;
+  // Every fiscal year from first to last, so a missing year shows as a gap
+  const startY = +share[0].year.slice(0,4), endY = +last.year.slice(0,4);
+  const allYears = []; for(let yy = startY; yy <= endY; yy++) allYears.push(yy + "/" + String(yy+1).slice(-2));
+  const lookup = Object.fromEntries(share.map(s => [s.year, s.share]));
+  const lo = 0.3, hi = 0.7;
+  const x = i => left + i * (W-left-right) / (allYears.length-1);
+  const y = v => top + (1 - (v-lo)/(hi-lo)) * (H-top-bottom);
+  box.innerHTML = "";
+  const svg = el("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`},box);
+
+  for(let v = lo; v <= hi + 1e-9; v += 0.1){
+    el("line",{x1:left,x2:W-right,y1:y(v),y2:y(v),stroke:"var(--grid)","stroke-width":1},svg);
+    const t = el("text",{x:left-8,y:y(v)+4,"text-anchor":"end","font-size":12,fill:"var(--muted)"},svg);
+    t.textContent = Math.round(v*100) + "%";
+  }
+  const every = W < 560 ? 5 : 3;
+  allYears.forEach((yr,i) => {
+    // Every few years, plus the last year (skipping a label that would crowd it)
+    const n = allYears.length-1;
+    if((i % every === 0 && n - i >= every) || i === n){
+      const t = el("text",{x:x(i),y:H-10,"text-anchor":"middle","font-size":W<560?10.5:12,fill:"var(--muted)"},svg);
+      t.textContent = yr;
+    }
+  });
+
+  // Flat-funding marker
+  const fi = allYears.indexOf(FLAT_YEAR);
+  if(fi >= 0){
+    el("line",{x1:x(fi),x2:x(fi),y1:top,y2:H-bottom,stroke:"#bdb6ab","stroke-width":1},svg);
+    const t = el("text",{x:x(fi)-6,y:top+2,"text-anchor":"end","font-size":11.5,fill:"var(--ink2)"},svg);
+    t.textContent = "Flat-amount funding begins";
+  }
+
+  // Line, broken wherever a year is missing
+  let d = "", pen = false;
+  allYears.forEach((yr,i) => {
+    const v = lookup[yr];
+    if(v == null){ pen = false; return; }
+    d += (pen ? "L" : "M") + x(i) + "," + y(v); pen = true;
+  });
+  el("path",{d,fill:"none",stroke:"var(--accent)","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+
+  // Dots + labels on first, highest and latest years
+  const peak = share.reduce((a,b) => b.share > a.share ? b : a);
+  [share[0], peak, last].forEach((s,k) => {
+    const i = allYears.indexOf(s.year);
+    el("circle",{cx:x(i),cy:y(s.share),r:4.5,fill:"var(--accent)",stroke:"#fff","stroke-width":2},svg);
+    const t = el("text",{x:k===2 ? x(i)+8 : x(i), y:k===2 ? y(s.share)+4 : y(s.share)-10,
+      "text-anchor":k===2?"start":"middle","font-size":12.5,"font-weight":700,fill:"var(--ink)"},svg);
+    t.textContent = pct1(s.share);
+  });
+
+  // Hover: nearest year
+  const cross = el("line",{y1:top,y2:H-bottom,stroke:"#9b948a","stroke-width":1,opacity:0},svg);
+  const hit = el("rect",{x:left,y:top,width:W-left-right,height:H-top-bottom,fill:"transparent"},svg);
+  hit.addEventListener("mousemove", e => {
+    const bx = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(allYears.length-1, Math.round((e.clientX-bx.left-left) / ((W-left-right)/(allYears.length-1)))));
+    const v = lookup[allYears[i]];
+    cross.setAttribute("x1",x(i)); cross.setAttribute("x2",x(i)); cross.setAttribute("opacity",1);
+    tip.innerHTML = `<b>${allYears[i]}</b>` + (v == null ? "Not available" : `${pct1(v)} to Visit Lubbock + Lubbock Sports`);
+    placeTip(e);
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; cross.setAttribute("opacity",0); });
+}
+
+// ---------- Table ----------
+function buildTable(){
+  const head = `<thead><tr><th>Recipient</th>${DATA.years.map(y => `<th>${y}</th>`).join("")}</tr></thead>`;
+  const body = DATA.groups.map(g => `<tr><td>${g}</td>${DATA.values[g].map(v => `<td>${money0(v)}</td>`).join("")}</tr>`).join("") +
+    `<tr class="tot"><td>Total hotel tax budget</td>${DATA.budget.map(v => `<td>${money0(v)}</td>`).join("")}</tr>` +
+    `<tr><td>Share to Visit Lubbock + Lubbock Sports</td>${DATA.years.map(y => { const s = share.find(s => s.year === y); return `<td>${s ? pct1(s.share) : ""}</td>`; }).join("")}</tr>`;
+  document.getElementById("tbl").innerHTML = head + "<tbody>" + body + "</tbody>";
+}
+
+buildTable();
+const ro = new ResizeObserver(() => { drawCols(); drawLine(); });
+ro.observe(document.getElementById("cols"));
+</script>
+</body>
+</html>

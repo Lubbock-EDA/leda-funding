@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tourism Bureau Funding: Lubbock vs. Texas Cities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Colors: Visit Lubbock brand ---------- */
+/* ------- :root means "the whole page" ------------ */
+/* --- --lubbock is a variable - a nickname for a color; set it and forget it --- */
+:root{
+  --ink:#1e1e1e; --ink2:#4a4644; --muted:#6f6a66;
+  --surface:#ffffff; --panel:#faf5e9; --grid:#e9e5de;
+  --lubbock:#ff4732;      /* Lubbock's bar */
+  --accent: #205d94; 
+  --others:#b7cfe2;       /* every other city */
+  --median:#efb334;       /* median line */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);
+  font-family:"Greycliff CF","Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 24px;position:relative}
+h1{font-family:Antonio,"Arial Narrow",sans-serif;font-weight:700;font-size:30px;line-height:1.1;margin:0 0 6px;letter-spacing:.2px}
+.lede{margin:0 0 16px;color:var(--ink2);font-size:16px;max-width:720px}
+.lede b{color:var(--ink)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid #d6d0c7;border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:#fff;color:var(--ink2);padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid #d6d0c7}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--median);outline-offset:-2px}
+.label{font-size:13px;color:var(--muted);margin-right:6px}
+#chart{position:relative}
+svg{display:block;overflow:visible}
+svg text{font-family:inherit}
+svg text.halo{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #d6d0c7;border-radius:8px;
+  padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.08);opacity:0;transition:opacity .1s;white-space:nowrap;z-index:5}
+.tip b{display:block;font-size:14px;margin-bottom:2px}
+.tip span{color:var(--muted)}
+details{margin-top:14px;border-top:1px solid var(--grid);padding-top:10px}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr.lbk td{font-weight:700;background:var(--panel)}
+.notes{margin-top:14px;font-size:12.5px;color:var(--muted)}
+.notes p{margin:0 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tourism Bureau Funding: Lubbock vs. Texas Cities</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="controls">
+    <div><span class="label">Show</span>
+      <div class="seg" id="metricBtns">
+        <button data-v="per" aria-pressed="true">Per resident</button>
+        <button data-v="room" aria-pressed="false">Per hotel room</button>
+        <button data-v="amt" aria-pressed="false">Total dollars</button>
+        <button data-v="share" aria-pressed="false">Share of local HOT</button>
+      </div>
+    </div>
+    <div><span class="label">Year</span>
+      <div class="seg" id="yearBtns"></div>
+    </div>
+  </div>
+
+  <div id="chart" aria-label="Bar chart of city hotel tax funding to tourism bureaus" role="img"></div>
+  <div class="tip" id="tip"></div>
+
+  <details>
+    <summary>Show the numbers as a table</summary>
+    <table id="tbl"></table>
+  </details>
+
+  <div class="notes" id="notes"></div>
+</div>
+
+<script>
+/* DATA START */
+const DATA = {
+ "years": {
+  "FY 2025": [
+   {
+    "city": "San Antonio",
+    "pop": 1563948,
+    "amt": 28406674,
+    "share": 0.34880207943287106,
+    "rooms": 45539,
+    "type": "Actual"
+   },
+   {
+    "city": "Dallas",
+    "pop": 1325668,
+    "amt": 13958019,
+    "share": 0.1760000038977681,
+    "rooms": 38299,
+    "type": "Actual"
+   },
+   {
+    "city": "Austin",
+    "pop": 1040309,
+    "amt": 15835668,
+    "share": 0.09651214224203614,
+    "rooms": 40634,
+    "type": "Actual"
+   },
+   {
+    "city": "El Paso",
+    "pop": 671672,
+    "amt": 6029970,
+    "share": 0.46299993972524695,
+    "rooms": 10121,
+    "type": "Actual"
+   },
+   {
+    "city": "Arlington",
+    "pop": 413044,
+    "amt": 7252311,
+    "share": 0.3778820017654232,
+    "rooms": 8547,
+    "type": "Actual"
+   },
+   {
+    "city": "Corpus Christi",
+    "pop": 326287,
+    "amt": 7250903,
+    "share": 0.46879755278067714,
+    "rooms": 8672,
+    "type": "Actual"
+   },
+   {
+    "city": "Plano",
+    "pop": 289710,
+    "amt": 4561804,
+    "share": 0.34189347874248543,
+    "rooms": 7384,
+    "type": "Actual"
+   },
+   {
+    "city": "Lubbock",
+    "pop": 276762,
+    "amt": 4902779,
+    "share": 0.4937761355426575,
+    "rooms": 6973,
+    "type": "Check"
+   },
+   {
+    "city": "Laredo",
+    "pop": 268964,
+    "amt": 4095030,
+    "share": 0.791320848784428,
+    "rooms": 4322,
+    "type": "Actual"
+   },
+   {
+    "city": "Irving",
+    "pop": 257013,
+    "amt": 9602207,
+    "share": 0.26699871447425466,
+    "rooms": 14297,
+    "type": "Actual"
+   },
+   {
+    "city": "Garland",
+    "pop": 248593,
+    "amt": 1277348,
+    "share": 0.8006272901292062,
+    "rooms": 1742,
+    "type": "Actual"
+   },
+   {
+    "city": "McKinney",
+    "pop": 239836,
+    "amt": 1452000,
+    "share": 0.43473131987662256,
+    "rooms": 1860,
+    "type": "Actual"
+   },
+   {
+    "city": "Frisco",
+    "pop": 236470,
+    "amt": 13929807,
+    "share": 0.9851441318366008,
+    "rooms": 6079,
+    "type": "Actual"
+   },
+   {
+    "city": "Grand Prairie",
+    "pop": 209061,
+    "amt": 2384193,
+    "share": 0.5707460775754448,
+    "rooms": 3425,
+    "type": "Actual"
+   },
+   {
+    "city": "Amarillo",
+    "pop": 203746,
+    "amt": 2885887,
+    "share": 0.3159145849988555,
+    "rooms": 7236,
+    "type": "Actual"
+   },
+   {
+    "city": "Brownsville",
+    "pop": 200156,
+    "amt": 1133636,
+    "share": 0.46269761777068136,
+    "rooms": 2119,
+    "type": "Actual"
+   },
+   {
+    "city": "Denton",
+    "pop": 169239,
+    "amt": 1710600,
+    "share": 0.5046881177310573,
+    "rooms": 2820,
+    "type": "Actual"
+   },
+   {
+    "city": "McAllen",
+    "pop": 155884,
+    "amt": 1350257,
+    "share": 0.2714206084011404,
+    "rooms": 4069,
+    "type": "Actual"
+   },
+   {
+    "city": "Mesquite",
+    "pop": 150478,
+    "amt": 787049,
+    "share": 0.4596185695364857,
+    "rooms": 1943,
+    "type": "Actual"
+   },
+   {
+    "city": "Pasadena",
+    "pop": 149206,
+    "amt": 819100,
+    "share": 0.5290017713324969,
+    "rooms": 1732,
+    "type": "Actual"
+   },
+   {
+    "city": "Midland",
+    "pop": 148353,
+    "amt": 3388840,
+    "share": 0.3631390367392111,
+    "rooms": 7066,
+    "type": "Actual"
+   },
+   {
+    "city": "Waco",
+    "pop": 145171,
+    "amt": 8143456,
+    "share": 1.0957632412000056,
+    "rooms": 4721,
+    "type": "Actual"
+   },
+   {
+    "city": "Round Rock",
+    "pop": 141760,
+    "amt": 1396425,
+    "share": 0.2106589975532676,
+    "rooms": 4453,
+    "type": "Actual"
+   },
+   {
+    "city": "Lewisville",
+    "pop": 140388,
+    "amt": 2421199,
+    "share": 0.8622627035553098,
+    "rooms": 3058,
+    "type": "Actual"
+   },
+   {
+    "city": "Abilene",
+    "pop": 132003,
+    "amt": 2126035,
+    "share": 0.325591997980934,
+    "rooms": 3783,
+    "type": "Actual"
+   },
+   {
+    "city": "Pearland",
+    "pop": 127460,
+    "amt": 1339217,
+    "share": 0.7405416524508288,
+    "rooms": 1022,
+    "type": "Actual"
+   },
+   {
+    "city": "College Station",
+    "pop": 125968,
+    "amt": 3764676,
+    "share": 0.43924507749405045,
+    "rooms": 4233,
+    "type": "Actual"
+   },
+   {
+    "city": "Odessa",
+    "pop": 125425,
+    "amt": 1705376,
+    "share": 0.21494462142481274,
+    "rooms": 6556,
+    "type": "Actual"
+   },
+   {
+    "city": "League City",
+    "pop": 120778,
+    "amt": 727362,
+    "share": 0.7332078663181546,
+    "rooms": 507,
+    "type": "Actual"
+   },
+   {
+    "city": "Richardson",
+    "pop": 119262,
+    "amt": 471090,
+    "share": 0.09521467022461926,
+    "rooms": 3159,
+    "type": "Check"
+   },
+   {
+    "city": "Conroe",
+    "pop": 118979,
+    "amt": 2806556,
+    "share": 0.6855838265538063,
+    "rooms": 1983,
+    "type": "Actual"
+   },
+   {
+    "city": "New Braunfels",
+    "pop": 117408,
+    "amt": 2188682,
+    "share": 0.5000001142240202,
+    "rooms": 3401,
+    "type": "Actual"
+   },
+   {
+    "city": "Tyler",
+    "pop": 115034,
+    "amt": 737000,
+    "share": 0.21583458577916578,
+    "rooms": 3437,
+    "type": "Actual"
+   },
+   {
+    "city": "Beaumont",
+    "pop": 114888,
+    "amt": 2322947,
+    "share": 0.6912880808172117,
+    "rooms": 3905,
+    "type": "Check"
+   },
+   {
+    "city": "Edinburg",
+    "pop": 114715,
+    "amt": 214996,
+    "share": 0.2447595847469825,
+    "rooms": 745,
+    "type": "Actual"
+   },
+   {
+    "city": "Allen",
+    "pop": 113651,
+    "amt": 1690111,
+    "share": 0.6033518456177578,
+    "rooms": 1040,
+    "type": "Check"
+   },
+   {
+    "city": "Georgetown",
+    "pop": 105042,
+    "amt": 1430315,
+    "share": 0.6557493379766659,
+    "rooms": 1337,
+    "type": "Check"
+   },
+   {
+    "city": "Sugar Land",
+    "pop": 103678,
+    "amt": 1499192,
+    "share": 0.49998049025162905,
+    "rooms": 1774,
+    "type": "Check"
+   },
+   {
+    "city": "San Angelo",
+    "pop": 101621,
+    "amt": 950000,
+    "share": 0.2980162158465574,
+    "rooms": 3243,
+    "type": "Actual"
+   },
+   {
+    "city": "Wichita Falls",
+    "pop": 101049,
+    "amt": 711778,
+    "share": 0.33896756944930595,
+    "rooms": 2895,
+    "type": "Check"
+   }
+  ],
+  "FY 2026": [
+   {
+    "city": "San Antonio",
+    "pop": 1563948,
+    "amt": 28406668,
+    "share": 0.3293285446136416,
+    "rooms": 45539,
+    "type": "Estimate"
+   },
+   {
+    "city": "Dallas",
+    "pop": 1325668,
+    "amt": 15788261,
+    "share": 0.17599999884065765,
+    "rooms": 38299,
+    "type": "Amended"
+   },
+   {
+    "city": "Austin",
+    "pop": 1040309,
+    "amt": 12651636,
+    "share": 0.0758595910336876,
+    "rooms": 40634,
+    "type": "Amended"
+   },
+   {
+    "city": "El Paso",
+    "pop": 671672,
+    "amt": 5509700,
+    "share": 0.463,
+    "rooms": 10121,
+    "type": "Adopted"
+   },
+   {
+    "city": "Arlington",
+    "pop": 413044,
+    "amt": 7000000,
+    "share": 0.3439633063875755,
+    "rooms": 8547,
+    "type": "Estimate"
+   },
+   {
+    "city": "Corpus Christi",
+    "pop": 326287,
+    "amt": 6477804,
+    "share": 0.438971582743734,
+    "rooms": 8672,
+    "type": "Amended"
+   },
+   {
+    "city": "Plano",
+    "pop": 289710,
+    "amt": 5016574,
+    "share": 0.3527097857540253,
+    "rooms": 7384,
+    "type": "Estimate"
+   },
+   {
+    "city": "Lubbock",
+    "pop": 276762,
+    "amt": 4902779,
+    "share": 0.4865219505418172,
+    "rooms": 6973,
+    "type": "Check"
+   },
+   {
+    "city": "Laredo",
+    "pop": 268964,
+    "amt": 4601844,
+    "share": 0.875305449541267,
+    "rooms": 4322,
+    "type": "Estimate"
+   },
+   {
+    "city": "Irving",
+    "pop": 257013,
+    "amt": 9945613,
+    "share": 0.30559077118060585,
+    "rooms": 14297,
+    "type": "Amended"
+   },
+   {
+    "city": "Garland",
+    "pop": 248593,
+    "amt": 1585418,
+    "share": 0.99088625,
+    "rooms": 1742,
+    "type": "Amended"
+   },
+   {
+    "city": "McKinney",
+    "pop": 239836,
+    "amt": 1702000,
+    "share": 0.48531605281219553,
+    "rooms": 1860,
+    "type": "Amended"
+   },
+   {
+    "city": "Frisco",
+    "pop": 236470,
+    "amt": 14419205,
+    "share": 0.9123709836616478,
+    "rooms": 6079,
+    "type": "Amended"
+   },
+   {
+    "city": "Grand Prairie",
+    "pop": 209061,
+    "amt": 4238914,
+    "share": 0.9419808888888889,
+    "rooms": 3425,
+    "type": "Estimate"
+   },
+   {
+    "city": "Amarillo",
+    "pop": 203746,
+    "amt": 2823775,
+    "share": 0.2744434763212897,
+    "rooms": 7236,
+    "type": "Amended"
+   },
+   {
+    "city": "Brownsville",
+    "pop": 200156,
+    "amt": 1334077,
+    "share": 0.6700840319250996,
+    "rooms": 2119,
+    "type": "Amended"
+   },
+   {
+    "city": "Denton",
+    "pop": 169239,
+    "amt": 1964250,
+    "share": 0.4822652582908868,
+    "rooms": 2820,
+    "type": "Estimate"
+   },
+   {
+    "city": "McAllen",
+    "pop": 155884,
+    "amt": 1424215,
+    "share": 0.2779487589822054,
+    "rooms": 4069,
+    "type": "Estimate"
+   },
+   {
+    "city": "Mesquite",
+    "pop": 150478,
+    "amt": 825000,
+    "share": 0.4583333333333333,
+    "rooms": 1943,
+    "type": "Amended"
+   },
+   {
+    "city": "Pasadena",
+    "pop": 149206,
+    "amt": 877726,
+    "share": 0.5520289308176101,
+    "rooms": 1732,
+    "type": "Estimate"
+   },
+   {
+    "city": "Midland",
+    "pop": 148353,
+    "amt": 3772559,
+    "share": 0.5343567988668555,
+    "rooms": 7066,
+    "type": "Adopted"
+   },
+   {
+    "city": "Waco",
+    "pop": 145171,
+    "amt": 5781744,
+    "share": 0.8040422503833345,
+    "rooms": 4721,
+    "type": "Adopted"
+   },
+   {
+    "city": "Round Rock",
+    "pop": 141760,
+    "amt": 1756300,
+    "share": 0.2509,
+    "rooms": 4453,
+    "type": "Estimate"
+   },
+   {
+    "city": "Lewisville",
+    "pop": 140388,
+    "amt": 2147269,
+    "share": 0.6829501403895795,
+    "rooms": 3058,
+    "type": "Amended"
+   },
+   {
+    "city": "Abilene",
+    "pop": 132003,
+    "amt": 4278482,
+    "share": 0.44590006272954935,
+    "rooms": 3783,
+    "type": "Amended"
+   },
+   {
+    "city": "Pearland",
+    "pop": 127460,
+    "amt": 1714422,
+    "share": 0.9253141191709845,
+    "rooms": 1022,
+    "type": "Estimate"
+   },
+   {
+    "city": "College Station",
+    "pop": 125968,
+    "amt": 6038192,
+    "share": 0.6932649352050968,
+    "rooms": 4233,
+    "type": "Estimate"
+   },
+   {
+    "city": "Odessa",
+    "pop": 125425,
+    "amt": 1845000,
+    "share": 0.3075,
+    "rooms": 6556,
+    "type": "Adopted"
+   },
+   {
+    "city": "League City",
+    "pop": 120778,
+    "amt": 762234,
+    "share": 0.762234,
+    "rooms": 507,
+    "type": "Estimate"
+   },
+   {
+    "city": "Richardson",
+    "pop": 119262,
+    "amt": 483365,
+    "share": 0.09474367764589015,
+    "rooms": 3159,
+    "type": "Estimate"
+   },
+   {
+    "city": "Conroe",
+    "pop": 118979,
+    "amt": 3469082,
+    "share": 0.8790938730455258,
+    "rooms": 1983,
+    "type": "Estimate"
+   },
+   {
+    "city": "New Braunfels",
+    "pop": 117408,
+    "amt": 2335937,
+    "share": 0.5000001070234572,
+    "rooms": 3401,
+    "type": "Estimate"
+   },
+   {
+    "city": "Tyler",
+    "pop": 115034,
+    "amt": 749384,
+    "share": 0.2186184384989047,
+    "rooms": 3437,
+    "type": "Estimate"
+   },
+   {
+    "city": "Beaumont",
+    "pop": 114888,
+    "amt": 2383784,
+    "share": 0.6810811428571428,
+    "rooms": 3905,
+    "type": "Estimate"
+   },
+   {
+    "city": "Edinburg",
+    "pop": 114715,
+    "amt": 215000,
+    "share": 0.22420823209201923,
+    "rooms": 745,
+    "type": "Estimate"
+   },
+   {
+    "city": "Allen",
+    "pop": 113651,
+    "amt": 1729907,
+    "share": 0.6783949019607843,
+    "rooms": 1040,
+    "type": "Amended"
+   },
+   {
+    "city": "Georgetown",
+    "pop": 105042,
+    "amt": 1887872,
+    "share": 0.806782905982906,
+    "rooms": 1337,
+    "type": "Estimate"
+   },
+   {
+    "city": "Sugar Land",
+    "pop": 103678,
+    "amt": 1931956,
+    "share": 0.6133193650793651,
+    "rooms": 1774,
+    "type": "Estimate"
+   },
+   {
+    "city": "San Angelo",
+    "pop": 101621,
+    "amt": 1049498,
+    "share": 0.35636180894284786,
+    "rooms": 3243,
+    "type": "Amended"
+   },
+   {
+    "city": "Wichita Falls",
+    "pop": 101049,
+    "amt": 650000,
+    "share": 0.26439917930494744,
+    "rooms": 2895,
+    "type": "Adopted"
+   }
+  ],
+  "FY 2027": [
+   {
+    "city": "San Antonio",
+    "pop": 1563948,
+    "amt": 28406668,
+    "share": 0.3339470207144443,
+    "rooms": 45539,
+    "type": "Adopted"
+   },
+   {
+    "city": "Dallas",
+    "pop": 1325668,
+    "amt": 15136880,
+    "share": 0.176,
+    "rooms": 38299,
+    "type": "Adopted"
+   },
+   {
+    "city": "Austin",
+    "pop": 1040309,
+    "amt": 12362118,
+    "share": 0.07194152756464937,
+    "rooms": 40634,
+    "type": "Adopted"
+   },
+   {
+    "city": "El Paso",
+    "pop": 671672,
+    "amt": 5833750,
+    "share": 0.46299603174603177,
+    "rooms": 10121,
+    "type": "Adopted"
+   },
+   {
+    "city": "Arlington",
+    "pop": 413044,
+    "amt": 8307000,
+    "share": 0.38211130317617886,
+    "rooms": 8547,
+    "type": "Adopted"
+   },
+   {
+    "city": "Corpus Christi",
+    "pop": 326287,
+    "amt": 6646168,
+    "share": 0.440000095333151,
+    "rooms": 8672,
+    "type": "Adopted"
+   },
+   {
+    "city": "Plano",
+    "pop": 289710,
+    "amt": 4990246,
+    "share": 0.34520352964622947,
+    "rooms": 7384,
+    "type": "Adopted"
+   },
+   {
+    "city": "Lubbock",
+    "pop": 276762,
+    "amt": 4839792,
+    "share": 0.46088867726883154,
+    "rooms": 6973,
+    "type": "Check"
+   },
+   {
+    "city": "Laredo",
+    "pop": 268964,
+    "amt": 5270350,
+    "share": 1.0493481432251157,
+    "rooms": 4322,
+    "type": "Proposed"
+   },
+   {
+    "city": "Irving",
+    "pop": 257013,
+    "amt": 11992533,
+    "share": null,
+    "rooms": 14297,
+    "type": "Proposed"
+   },
+   {
+    "city": "Garland",
+    "pop": 248593,
+    "amt": 1298114,
+    "share": 0.81132125,
+    "rooms": 1742,
+    "type": "Proposed"
+   },
+   {
+    "city": "McKinney",
+    "pop": 239836,
+    "amt": 1727000,
+    "share": 0.4689948763599697,
+    "rooms": 1860,
+    "type": "Proposed"
+   },
+   {
+    "city": "Frisco",
+    "pop": 236470,
+    "amt": 13970029,
+    "share": 0.8435079278410353,
+    "rooms": 6079,
+    "type": "Proposed"
+   },
+   {
+    "city": "Grand Prairie",
+    "pop": 209061,
+    "amt": 3266737,
+    "share": 0.7777945238095239,
+    "rooms": 3425,
+    "type": "Adopted"
+   },
+   {
+    "city": "Amarillo",
+    "pop": 203746,
+    "amt": 3722408,
+    "share": 0.38275161875289704,
+    "rooms": 7236,
+    "type": "Adopted"
+   },
+   {
+    "city": "Brownsville",
+    "pop": 200156,
+    "amt": 1310800,
+    "share": 0.5878026905829596,
+    "rooms": 2119,
+    "type": "Proposed"
+   },
+   {
+    "city": "Denton",
+    "pop": 169239,
+    "amt": 1900000,
+    "share": 0.42496475588346927,
+    "rooms": 2820,
+    "type": "Proposed"
+   },
+   {
+    "city": "McAllen",
+    "pop": 155884,
+    "amt": 1435080,
+    "share": 0.27191184105317806,
+    "rooms": 4069,
+    "type": "Proposed"
+   },
+   {
+    "city": "Mesquite",
+    "pop": 150478,
+    "amt": 1098218,
+    "share": 0.6101211111111111,
+    "rooms": 1943,
+    "type": "Adopted"
+   },
+   {
+    "city": "Pasadena",
+    "pop": 149206,
+    "amt": 866607,
+    "share": 0.5382652173913044,
+    "rooms": 1732,
+    "type": "Proposed"
+   },
+   {
+    "city": "Midland",
+    "pop": 148353,
+    "amt": 3873208,
+    "share": 0.4244611506849315,
+    "rooms": 7066,
+    "type": "Proposed"
+   },
+   {
+    "city": "Waco",
+    "pop": 145171,
+    "amt": 4608243,
+    "share": 0.5969756383824213,
+    "rooms": 4721,
+    "type": "Adopted"
+   },
+   {
+    "city": "Round Rock",
+    "pop": 141760,
+    "amt": 2147200,
+    "share": 0.30674285714285715,
+    "rooms": 4453,
+    "type": "Proposed"
+   },
+   {
+    "city": "Lewisville",
+    "pop": 140388,
+    "amt": 1557075,
+    "share": 0.5396760643878438,
+    "rooms": 3058,
+    "type": "Proposed"
+   },
+   {
+    "city": "Abilene",
+    "pop": 132003,
+    "amt": 2994934,
+    "share": 0.44589957643817696,
+    "rooms": 3783,
+    "type": "Adopted"
+   },
+   {
+    "city": "Pearland",
+    "pop": 127460,
+    "amt": 1858075,
+    "share": 0.9609904318593224,
+    "rooms": 1022,
+    "type": "Proposed"
+   },
+   {
+    "city": "College Station",
+    "pop": 125968,
+    "amt": 6107132,
+    "share": 0.6882050935316656,
+    "rooms": 4233,
+    "type": "Adopted"
+   },
+   {
+    "city": "Odessa",
+    "pop": 125425,
+    "amt": 1890000,
+    "share": 0.252,
+    "rooms": 6556,
+    "type": "Adopted"
+   },
+   {
+    "city": "League City",
+    "pop": 120778,
+    "amt": 995973,
+    "share": 0.995973,
+    "rooms": 507,
+    "type": "Proposed"
+   },
+   {
+    "city": "Conroe",
+    "pop": 118979,
+    "amt": 3902978,
+    "share": 0.9419492449883095,
+    "rooms": 1983,
+    "type": "Proposed"
+   },
+   {
+    "city": "New Braunfels",
+    "pop": 117408,
+    "amt": 2382656,
+    "share": 0.5000001049249462,
+    "rooms": 3401,
+    "type": "Adopted"
+   },
+   {
+    "city": "Tyler",
+    "pop": 115034,
+    "amt": 849783,
+    "share": 0.24619616705054104,
+    "rooms": 3437,
+    "type": "Adopted"
+   },
+   {
+    "city": "Beaumont",
+    "pop": 114888,
+    "amt": 2507111,
+    "share": 0.7163174285714285,
+    "rooms": 3905,
+    "type": "Adopted"
+   },
+   {
+    "city": "Edinburg",
+    "pop": 114715,
+    "amt": 215000,
+    "share": 0.2221762943060866,
+    "rooms": 745,
+    "type": "Proposed"
+   },
+   {
+    "city": "Allen",
+    "pop": 113651,
+    "amt": 1844119,
+    "share": 0.6662279624277456,
+    "rooms": 1040,
+    "type": "Adopted"
+   },
+   {
+    "city": "Georgetown",
+    "pop": 105042,
+    "amt": 2109857,
+    "share": 0.9482503370786517,
+    "rooms": 1337,
+    "type": "Proposed"
+   },
+   {
+    "city": "Sugar Land",
+    "pop": 103678,
+    "amt": 1983627,
+    "share": 0.661209,
+    "rooms": 1774,
+    "type": "Proposed"
+   },
+   {
+    "city": "San Angelo",
+    "pop": 101621,
+    "amt": 1049495,
+    "share": 0.3563607902792327,
+    "rooms": 3243,
+    "type": "Proposed"
+   },
+   {
+    "city": "Wichita Falls",
+    "pop": 101049,
+    "amt": 646023,
+    "share": 0.21036242266362748,
+    "rooms": 2895,
+    "type": "Adopted"
+   }
+  ]
+ },
+ "missing": {
+  "FY 2025": [
+   "Houston",
+   "Fort Worth",
+   "Killeen",
+   "Carrollton"
+  ],
+  "FY 2026": [
+   "Houston",
+   "Fort Worth",
+   "Killeen",
+   "Carrollton"
+  ],
+  "FY 2027": [
+   "Houston",
+   "Fort Worth",
+   "Killeen",
+   "Carrollton",
+   "Richardson"
+  ]
+ }
+};
+/* DATA END */
+
+// ---------- Settings ----------
+const YEAR_LABEL = {"FY 2025":"FY 2025","FY 2026":"FY 2026 budget","FY 2027":"FY 2027 budget"};
+const state = {metric:"per", year:"FY 2025"};
+// Remember the last button + year picked, so a refresh lands in the same spot.
+// localStorage = the browser's little storage locker for this page.
+const SAVE_KEY = "DMO Funding Comparison";
+try {
+  const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+  // Only use it if it still makes sense (that year still exists, that button still exists)
+  if (saved && DATA.years[saved.year] && ["per","room", "amt","share"].includes(saved.metric)) {
+    state.metric = saved.metric;
+    state.year = saved.year;
+  }
+} catch (e) {}
+// Light up the matching Show button
+document.querySelectorAll("#metricBtns button")
+  .forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.metric));
+
+// ---------- Number formatting ----------
+const money0 = v => "$" + Math.round(v).toLocaleString("en-US");
+const money2 = v => "$" + v.toFixed(2);
+const short  = v => v >= 1e6 ? "$" + (v/1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : money0(v);
+const pct1   = v => (v*100).toFixed(1) + "%"; 
+const fmt    = v => state.metric === "per" ? money2(v) : state.metric === "share" ? pct1(v) : state.metric === "room" ? money0(v) : short(v);
+const ordinal = n => n + (["th","st","nd","rd"][(n%100-20)%10] || ["th","st","nd","rd"][n%100] || "th");
+const median = arr => { const s=[...arr].sort((a,b)=>a-b), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+
+// ---------- Year buttons (built from whatever years are in DATA) ----------
+const yb = document.getElementById("yearBtns");
+Object.keys(DATA.years).forEach(y => {
+  const b = document.createElement("button");
+  b.dataset.v = y; b.textContent = YEAR_LABEL[y] || y;
+  b.setAttribute("aria-pressed", y === state.year);
+  yb.appendChild(b);
+});
+function wire(groupId, key){
+  document.getElementById(groupId).addEventListener("click", e => {
+    const b = e.target.closest("button"); if(!b) return;
+    state[key] = b.dataset.v;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    [...e.currentTarget.children].forEach(x => x.setAttribute("aria-pressed", x === b));
+    render();
+  });
+}
+wire("metricBtns","metric"); wire("yearBtns","year");
+
+// ---------- Draw ----------
+const chart = document.getElementById("chart"), tip = document.getElementById("tip");
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); parent && parent.appendChild(n); return n; };
+
+function rows(){
+  return DATA.years[state.year]
+    .map(c => ({...c, per: c.amt / c.pop, room: c.amt / c.rooms}))
+    .filter(c => state.metric === "share" ? c.share != null : true ) 
+    .sort((a,b) => b[state.metric] - a[state.metric]);
+}
+
+function render(){
+  const data = rows(), key = state.metric;
+  const med = median(data.map(d => d[key]));
+  const lub = data.find(d => d.city === "Lubbock");
+  const rank = data.indexOf(lub) + 1;
+
+  // Headline sentence
+  // Budget years read "In its FY 2027 budget, Lubbock allocated ..."; actual years "In FY 2025, Lubbock put..."
+  const isBudget = /budget/i.test(YEAR_LABEL[state.year] || "");
+  const opener = isBudget ? `In its ${state.year} budget, Lubbock allocated` : `In ${state.year}, Lubbock put`;
+  document.getElementById("lede").innerHTML = key === "per"
+    ? `${opener} <b>${money2(lub.per)} per resident</b> of city hotel tax for tourism marketing &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000, ${lub.per >= med ? "above" : "below"} the ${money2(med)} median.`
+    :key === "room"
+    ? `${opener} <b>${money0(lub.room)} per hotel room</b> of city hotel tax for tourism marketing &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000, ${lub.room >= med ? "above" : "below"} the ${money0(med)} median.`
+    :key === "share"
+    ? `In ${state.year}, Visit Lubbock was allocated <b>${pct1(lub.share)}</b> of the city's local hotel occupancy tax &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000, ${lub.share >= med ? "above" : "below"} the ${pct1(med)} median.`
+    : `${opener} <b>${short(lub.amt)}</b> of city hotel tax for tourism marketing &mdash; <b>${ordinal(rank)} of ${data.length}</b> Texas cities over 100,000 (median ${short(med)}).`;
+
+  // Layout
+  const W = chart.clientWidth, labelW = W < 520 ? 104 : 128, right = 70, top = 34;
+  const rowH = 20, barH = 13, H = top + data.length * rowH + 6;
+  const max = Math.max(...data.map(d => d[key]));
+  const x = v => labelW + (v / max) * (W - labelW - right);
+  chart.innerHTML = "";
+  const svg = el("svg", {width:W, height:H, viewBox:`0 0 ${W} ${H}`}, chart);
+
+  // Gridlines + top axis labels
+  const step = niceStep(max, W < 520 ? 3 : 5);
+  for(let v = 0; v <= max; v += step){
+    el("line",{x1:x(v),x2:x(v),y1:top-6,y2:H,stroke:"var(--grid)","stroke-width":1},svg);
+    const t = el("text",{x:x(v),y:top-12,"text-anchor":"middle","font-size":12,fill:"var(--muted)"},svg);
+    t.textContent = key === "per" ? "$" + v : key === "share" ? Math.round(v*100) + "%" : key === "room" ? money0(v) : short(v);
+  }
+
+  // Bars
+  data.forEach((d,i) => {
+    const y = top + i * rowH, isL = d.city === "Lubbock";
+    const name = el("text",{x:labelW-8,y:y+barH-2,"text-anchor":"end","font-size":isL?13.5:12.5,
+      "font-weight":isL?700:400,fill:isL?"var(--ink)":"var(--ink2)"},svg);
+    name.textContent = d.city;
+    const x1 = x(d[key]), w = Math.max(x1 - labelW, 1), r = Math.min(4, w);
+    el("path",{d:`M${labelW},${y} h${w-r} a${r},${r} 0 0 1 ${r},${r} v${barH-2*r} a${r},${r} 0 0 1 -${r},${r} h-${w-r} z`,
+      fill: isL ? "var(--lubbock)" : "var(--others)"},svg);
+    if(isL){
+      const v = el("text",{class:"halo",x:x1+6,y:y+barH-2,"font-size":13,"font-weight":700,fill:"var(--ink)"},svg);
+      v.textContent = fmt(d[key]);
+    }
+    // Invisible hover target covering the whole row
+    const hit = el("rect",{x:0,y:y-3,width:W,height:rowH,fill:"transparent"},svg);
+    hit.addEventListener("mousemove", e => showTip(e, d));
+    hit.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  });
+
+  // Median line + label
+  el("line",{x1:x(med),x2:x(med),y1:top-4,y2:H,stroke:"var(--median)","stroke-width":2},svg);
+  const ml = el("text",{class:"halo",x:x(med)+5,y:H-6,"font-size":12,"font-weight":700,fill:"var(--ink2)"},svg);
+  ml.textContent = "Median " + fmt(med);
+
+  buildTable(data);
+}
+
+function niceStep(max, n){
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1,2,2.5,5,10].map(m => m*p).find(s => s >= raw);
+}
+
+function showTip(e, d){
+  tip.innerHTML = `<b>${d.city}</b>${money0(d.amt)} HOT to DMO<br>${d.share == null ?  "Share not available" : (d.share*100).toFixed(1)+"% Share of City HOT to DMO"}<br> ${money2(d.per)} per resident<br> ${money0(d.room)} per hotel room (${d.rooms.toLocaleString("en-US")} rooms)<br> <span>Population ${d.pop.toLocaleString("en-US")}</span>`;
+  const box = tip.parentElement.getBoundingClientRect(), tw = tip.offsetWidth;
+  let left = e.clientX - box.left + 14; if(left + tw > box.width) left = e.clientX - box.left - tw - 14;
+  tip.style.left = left + "px"; tip.style.top = (e.clientY - box.top + 12) + "px";
+  tip.style.opacity = 1;
+}
+
+function buildTable(data){
+  document.getElementById("tbl").innerHTML =
+    `<thead><tr><th>City</th><th>2026 population</th><th>Hotel tax to tourism bureau</th><th>Per resident</th></tr></thead><tbody>` +
+    data.map(d => `<tr class="${d.city==="Lubbock"?"lbk":""}"><td>${d.city}</td><td>${d.pop.toLocaleString("en-US")}</td><td>${money0(d.amt)}</td><td>${money2(d.per)}</td></tr>`).join("") +
+    `</tbody>`;
+  const miss = (DATA.missing[state.year] || []).join(", ");
+  const noShare = state.metric === "share"
+    ? DATA.years[state.year].filter(c => c.share === null).map(c => c.city).join(", ") : ""; 
+  document.getElementById("notes").innerHTML =
+    `<p><b>What this measures:</b> city hotel occupancy tax (HOT) sent to each city's tourism bureau (CVB/DMO). It is not the bureau's total budget &mdash; private revenue and tourism public improvement district (TPID) assessments are left out. County hotel tax is excluded.
+    Figures are compiled from each city's published budget and may differ slightly from a city's own reporting. Where a DMO is a city department, transfers to other city funds are excluded.</p>` + 
+    `<p>Shares over 100% indicate the city is drawing on reserves or other revenue sources for its bureau.</p>` + 
+    `<p>Lubbock's figure includes allocations for the Convention & Tourism Bureau (Visit Lubbock) and Visiting Participatory & Spectator Sports Marketing (Lubbock Sports). FY 2025 figures are mostly actuals; FY 2026 and FY 2027 are budgeted amounts and may change.</p>` +
+    (miss ? `<p>Not shown (no separate figure available): ${miss}.</p>` : "") +
+    (noShare ? `<p>Not shown in share view (city HOT revenue not yet published): ${noShare}.</p>` : "") + 
+    `<p><b>Sources:</b> City budget books (FY 2026/27 editions); Texas Comptroller local hotel tax reports; population from Texas Demographic Center 2026 estimates; Texas Comptroller hotel occupancy tax receipts quarterly report.</p>`;
+}
+
+new ResizeObserver(() => render()).observe(chart);
+</script>
+</body>
+</html>
